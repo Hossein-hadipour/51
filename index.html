@@ -1,0 +1,1383 @@
+﻿<!DOCTYPE html>
+<html lang="fa">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ماجراجوی شهری - بازی آموزشی فارسی پیشرفته</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+      direction: rtl;
+      background-color: #f0f0f0;
+      touch-action: none;
+    }
+    #info {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(0, 0, 0, 0.7);
+      color: white;
+      padding: 8px;
+      border-radius: 5px;
+      font-size: 4vw;
+      max-width: 90%;
+    }
+    #letters {
+      position: absolute;
+      top: 40px;
+      right: 10px;
+      background: rgba(0, 0, 0, 0.7);
+      color: white;
+      padding: 8px;
+      border-radius: 5px;
+      font-size: 5vw;
+      max-width: 90%;
+    }
+    #score {
+      position: absolute;
+      top: 70px;
+      right: 10px;
+      background: rgba(0, 0, 0, 0.7);
+      color: white;
+      padding: 8px;
+      border-radius: 5px;
+      font-size: 5vw;
+    }
+    #wordInput {
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+      text-align: center;
+    }
+    #wordInput input {
+      font-size: 5vw;
+      padding: 10px;
+      margin: 10px;
+    }
+    #wordInput button {
+      font-size: 5vw;
+      padding: 10px 20px;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    #joystickWrapper {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      width: 100px;
+      height: 100px;
+    }
+    #joystickBase {
+      width: 100px;
+      height: 100px;
+      background: rgba(0, 0, 0, 0.5);
+      border-radius: 50%;
+      position: relative;
+    }
+    #joystick {
+      width: 50px;
+      height: 50px;
+      background: rgba(255, 255, 255, 0.8);
+      border-radius: 50%;
+      position: absolute;
+      top: 25px;
+      left: 25px;
+    }
+    .controlButton {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      width: 60px;
+      height: 60px;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      font-size: 12px;
+      cursor: pointer;
+      touch-action: manipulation;
+      margin-bottom: 10px;
+    }
+    #shootButton {
+      background: #ff0000;
+      right: 90px;
+    }
+    #carButton {
+      background: #00ff00;
+      right: 160px;
+    }
+    #horseButton {
+      background: #8B4513;
+      right: 230px;
+    }
+    #motorButton {
+      background: #ff00ff;
+      right: 300px;
+    }
+    #planeButton {
+      background: #00ffff;
+      right: 370px;
+    }
+    @media (max-width: 600px) {
+      #joystickWrapper { width: 80px; height: 80px; }
+      #joystickBase { width: 80px; height: 80px; }
+      #joystick { width: 40px; height: 40px; top: 20px; left: 20px; }
+      .controlButton { width: 50px; height: 50px; font-size: 10px; }
+      #shootButton { right: 70px; }
+      #carButton { right: 130px; }
+      #horseButton { right: 190px; }
+      #motorButton { right: 250px; }
+      #planeButton { right: 310px; }
+      #wordInput input { font-size: 6vw; }
+      #wordInput button { font-size: 6vw; }
+    }
+  </style>
+</head>
+<body>
+  <div id="info">با جوی‌استیک حرکت کنید، دکمه‌های پرش/تیر/ماشین/اسب/موتور/هواپیما رو لمس کنید، و با کشیدن انگشت دوربین رو بچرخونید. در آب آهسته حرکت کنید و ماموریت‌ها رو کامل کنید</div>
+  <div id="letters">حروف جمع‌شده: </div>
+  <div id="score">امتیاز: 0</div>
+  <div id="wordInput">
+    <h3>کلمه رو وارد کنید</h3>
+    <input type="text" id="wordField" placeholder="کلمه رو بنویسید">
+    <button onclick="submitWord()">ارسال</button>
+  </div>
+  <div id="joystickWrapper">
+    <div id="joystickBase">
+      <div id="joystick"></div>
+    </div>
+  </div>
+  <button id="jumpButton" class="controlButton">پرش</button>
+  <button id="shootButton" class="controlButton">تیر</button>
+  <button id="carButton" class="controlButton">ماشین</button>
+  <button id="horseButton" class="controlButton">اسب</button>
+  <button id="motorButton" class="controlButton">موتور</button>
+  <button id="planeButton" class="controlButton">هواپیما</button>
+  <audio id="backgroundMusic" loop autoplay>
+    <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+  </audio>
+  <audio id="shootSound">
+    <source src="https://freesound.org/data/previews/145/145443_2605440-lq.mp3" type="audio/mpeg">
+  </audio>
+  <audio id="carSound">
+    <source src="https://freesound.org/data/previews/587/587187_10884454-lq.mp3" type="audio/mpeg">
+  </audio>
+  <audio id="horseSound">
+    <source src="https://freesound.org/data/previews/120/120374_2158039-lq.mp3" type="audio/mpeg">
+  </audio>
+  <audio id="motorSound">
+    <source src="https://freesound.org/data/previews/252/252224_4000540-lq.mp3" type="audio/mpeg">
+  </audio>
+  <audio id="planeSound">
+    <source src="https://freesound.org/data/previews/270/270304_5121236-lq.mp3" type="audio/mpeg">
+  </audio>
+  <audio id="collectSound">
+    <source src="https://freesound.org/data/previews/387/387739_7283650-lq.mp3" type="audio/mpeg">
+  </audio>
+  <script>
+    // تنظیم صحنه
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 3000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    // صدا
+    const backgroundMusic = document.getElementById('backgroundMusic');
+    backgroundMusic.volume = 0.3;
+    backgroundMusic.play().catch(e => console.log('Autoplay blocked'));
+    const shootSound = document.getElementById('shootSound');
+    const carSound = document.getElementById('carSound');
+    const horseSound = document.getElementById('horseSound');
+    const motorSound = document.getElementById('motorSound');
+    const planeSound = document.getElementById('planeSound');
+    const collectSound = document.getElementById('collectSound');
+
+    // آسمان ابری
+    const skyGeometry = new THREE.SphereGeometry(600, 32, 32);
+    const skyMaterial = new THREE.MeshBasicMaterial({ color: 0x87CEEB, side: THREE.BackSide });
+    const sky = new THREE.Mesh(skyGeometry, skyMaterial);
+    scene.add(sky);
+    for (let i = 0; i < 40; i++) {
+      const cloudGeometry = new THREE.SphereGeometry(3 + Math.random() * 4, 16, 16);
+      const cloudMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 });
+      const cloud = new THREE.Mesh(cloudGeometry, cloudMaterial);
+      cloud.position.set(Math.random() * 500 - 250, Math.random() * 60 + 120, Math.random() * 500 - 250);
+      scene.add(cloud);
+    }
+
+    // نور
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    scene.add(ambientLight);
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    directionalLight.position.set(10, 20, 10);
+    scene.add(directionalLight);
+
+    // زمین (600x600 - بزرگتر)
+    const groundGeometry = new THREE.PlaneGeometry(600, 600);
+    const groundMaterial = new THREE.MeshBasicMaterial({ color: 0x808080 });
+    const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+    ground.rotation.x = -Math.PI / 2;
+    scene.add(ground);
+
+    // خیابان‌ها و جاده‌ها (شلوغ‌تر)
+    const roadGeometry = new THREE.PlaneGeometry(20, 600);
+    const roadMaterial = new THREE.MeshBasicMaterial({ color: 0x333333 });
+    for (let i = -200; i <= 200; i += 40) {
+      const road = new THREE.Mesh(roadGeometry, roadMaterial);
+      road.rotation.x = -Math.PI / 2;
+      road.position.set(i, 0.02, 0);
+      scene.add(road);
+      const lineGeometry = new THREE.PlaneGeometry(2, 0.2);
+      const lineMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      for (let j = -300; j <= 300; j += 10) {
+        const line = new THREE.Mesh(lineGeometry, lineMaterial);
+        line.position.set(i, 0.03, j);
+        line.rotation.x = -Math.PI / 2;
+        scene.add(line);
+      }
+    }
+
+    // رودخونه‌ها (بیشتر)
+    const riverGeometry = new THREE.PlaneGeometry(15, 600);
+    const riverMaterial = new THREE.MeshBasicMaterial({ color: 0x0000ff });
+    for (let i = -150; i <= 150; i += 100) {
+      const river = new THREE.Mesh(riverGeometry, riverMaterial);
+      river.rotation.x = -Math.PI / 2;
+      river.position.set(i, 0.01, 0);
+      scene.add(river);
+    }
+
+    // ساختمان‌های مرزی (شلوغ‌تر)
+    const borderBuildings = [];
+    for (let i = 0; i < 40; i++) {
+      const buildingHeight = 15 + Math.random() * 30;
+      const buildingGroup = new THREE.Group();
+      const baseGeometry = new THREE.BoxGeometry(12, buildingHeight, 12);
+      const baseMaterial = new THREE.MeshBasicMaterial({ color: 0x696969 });
+      const base = new THREE.Mesh(baseGeometry, baseMaterial);
+      base.position.y = buildingHeight / 2;
+      buildingGroup.add(base);
+      const windowGeometry = new THREE.PlaneGeometry(2, 2);
+      const windowMaterial = new THREE.MeshBasicMaterial({ color: 0x87CEEB });
+      for (let j = 1; j < buildingHeight; j += 3) {
+        const window1 = new THREE.Mesh(windowGeometry, windowMaterial);
+        window1.position.set(-5.5, j, 6.01);
+        buildingGroup.add(window1);
+        const window2 = new THREE.Mesh(windowGeometry, windowMaterial);
+        window2.position.set(5.5, j, 6.01);
+        buildingGroup.add(window2);
+      }
+      buildingGroup.position.set(
+        Math.cos(i * Math.PI / 20) * 280,
+        0,
+        Math.sin(i * Math.PI / 20) * 280
+      );
+      scene.add(buildingGroup);
+      borderBuildings.push({ mesh: buildingGroup, position: buildingGroup.position, radius: 6 });
+    }
+
+    // آدمک اصلی (طبیعی‌تر با انیمیشن بهتر)
+    const playerGroup = new THREE.Group();
+    const headGeometry = new THREE.SphereGeometry(0.3, 32, 32);
+    const headMaterial = new THREE.MeshBasicMaterial({ color: 0xffd700 });
+    const head = new THREE.Mesh(headGeometry, headMaterial);
+    head.position.y = 1.8;
+    playerGroup.add(head);
+    const eyeGeometry = new THREE.SphereGeometry(0.05, 16, 16);
+    const eyeMaterial = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    const leftEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+    leftEye.position.set(-0.1, 1.9, 0.25);
+    playerGroup.add(leftEye);
+    const rightEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+    rightEye.position.set(0.1, 1.9, 0.25);
+    playerGroup.add(rightEye);
+    const bodyGeometry = new THREE.CylinderGeometry(0.25, 0.25, 1, 32);
+    const bodyMaterial = new THREE.MeshBasicMaterial({ color: 0x0000ff });
+    const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+    body.position.y = 1.2;
+    playerGroup.add(body);
+    const armGeometry = new THREE.CylinderGeometry(0.08, 0.08, 0.8, 32);
+    const armMaterial = new THREE.MeshBasicMaterial({ color: 0xffd700 });
+    const leftArm = new THREE.Mesh(armGeometry, armMaterial);
+    leftArm.position.set(-0.4, 1.3, 0);
+    playerGroup.add(leftArm);
+    const rightArm = new THREE.Mesh(armGeometry, armMaterial);
+    rightArm.position.set(0.4, 1.3, 0);
+    playerGroup.add(rightArm);
+    const legGeometry = new THREE.CylinderGeometry(0.12, 0.12, 0.8, 32);
+    const legMaterial = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    const leftLeg = new THREE.Mesh(legGeometry, legMaterial);
+    leftLeg.position.set(-0.15, 0.6, 0);
+    playerGroup.add(leftLeg);
+    const rightLeg = new THREE.Mesh(legGeometry, legMaterial);
+    rightLeg.position.set(0.15, 0.6, 0);
+    playerGroup.add(rightLeg);
+    playerGroup.position.y = 0.4;
+    scene.add(playerGroup);
+    let playerAnimationTime = 0;
+
+    // تفنگ
+    const gunGeometry = new THREE.BoxGeometry(0.05, 0.05, 0.5);
+    const gunMaterial = new THREE.MeshBasicMaterial({ color: 0x333333 });
+    const gun = new THREE.Mesh(gunGeometry, gunMaterial);
+    gun.position.set(0.5, 1.2, 0.3);
+    playerGroup.add(gun);
+
+    // ماشین شخصی
+    const playerCarGroup = new THREE.Group();
+    const carBodyGeometry = new THREE.BoxGeometry(4, 1.5, 2);
+    const carBodyMaterial = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
+    const carBody = new THREE.Mesh(carBodyGeometry, carBodyMaterial);
+    carBody.position.y = 0.75;
+    playerCarGroup.add(carBody);
+    const carWheelGeometry = new THREE.CylinderGeometry(0.4, 0.4, 0.4, 16);
+    const carWheelMaterial = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    for (let j = -1.5; j <= 1.5; j += 3) {
+      for (let k = -0.8; k <= 0.8; k += 1.6) {
+        const wheel = new THREE.Mesh(carWheelGeometry, carWheelMaterial);
+        wheel.position.set(j, 0.3, k);
+        wheel.rotation.z = Math.PI / 2;
+        playerCarGroup.add(wheel);
+      }
+    }
+    playerCarGroup.position.set(0, 0.75, 0);
+    scene.add(playerCarGroup);
+
+    // اسب شخصی
+    const playerHorseGroup = new THREE.Group();
+    const horseBodyGeometry = new THREE.BoxGeometry(3, 1.5, 1);
+    const horseBodyMaterial = new THREE.MeshBasicMaterial({ color: 0x8B4513 });
+    const horseBody = new THREE.Mesh(horseBodyGeometry, horseBodyMaterial);
+    horseBody.position.y = 1;
+    playerHorseGroup.add(horseBody);
+    const horseHeadGeometry = new THREE.BoxGeometry(0.8, 0.8, 0.8);
+    const horseHead = new THREE.Mesh(horseHeadGeometry, horseBodyMaterial);
+    horseHead.position.set(1.8, 1.4, 0);
+    playerHorseGroup.add(horseHead);
+    for (let j = -1; j <= 1; j += 2) {
+      for (let k = -0.5; k <= 0.5; k += 1) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1, 16), legMaterial);
+        leg.position.set(j * 0.8, 0.5, k);
+        playerHorseGroup.add(leg);
+      }
+    }
+    playerHorseGroup.position.set(0, 0.75, 0);
+    scene.add(playerHorseGroup);
+
+    // موتور شخصی
+    const playerMotorGroup = new THREE.Group();
+    const motorBodyGeometry = new THREE.BoxGeometry(2, 1, 1);
+    const motorBodyMaterial = new THREE.MeshBasicMaterial({ color: 0xff00ff });
+    const motorBody = new THREE.Mesh(motorBodyGeometry, motorBodyMaterial);
+    motorBody.position.y = 0.75;
+    playerMotorGroup.add(motorBody);
+    const motorWheelGeometry = new THREE.CylinderGeometry(0.5, 0.5, 0.5, 16);
+    const motorWheelMaterial = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    for (let j = -0.8; j <= 0.8; j += 1.6) {
+      const wheel = new THREE.Mesh(motorWheelGeometry, motorWheelMaterial);
+      wheel.position.set(j, 0.3, 0);
+      wheel.rotation.z = Math.PI / 2;
+      playerMotorGroup.add(wheel);
+    }
+    playerMotorGroup.position.set(0, 0.75, 0);
+    scene.add(playerMotorGroup);
+
+    // هواپیمای شخصی
+    const playerPlaneGroup = new THREE.Group();
+    const planeBodyGeometry = new THREE.BoxGeometry(4, 1, 2);
+    const planeBodyMaterial = new THREE.MeshBasicMaterial({ color: 0x00ffff });
+    const planeBody = new THREE.Mesh(planeBodyGeometry, planeBodyMaterial);
+    planeBody.position.y = 0.5;
+    playerPlaneGroup.add(planeBody);
+    const wingGeometry = new THREE.BoxGeometry(0.2, 0.2, 3);
+    const wingMaterial = new THREE.MeshBasicMaterial({ color: 0x00aaaa });
+    const leftWing = new THREE.Mesh(wingGeometry, wingMaterial);
+    leftWing.position.set(0, 0.5, 1.5);
+    playerPlaneGroup.add(leftWing);
+    const rightWing = new THREE.Mesh(wingGeometry, wingMaterial);
+    rightWing.position.set(0, 0.5, -1.5);
+    playerPlaneGroup.add(rightWing);
+    playerPlaneGroup.position.set(0, 5, 0);
+    scene.add(playerPlaneGroup);
+
+    let inCar = false, inHorse = false, inMotor = false, inPlane = false;
+
+    // ساختمان‌های داخل شهر
+    const buildings = [];
+    for (let i = 0; i < 40; i++) {
+      const buildingHeight = 10 + Math.random() * 20;
+      const buildingGroup = new THREE.Group();
+      const baseGeometry = new THREE.BoxGeometry(8, buildingHeight, 8);
+      const baseMaterial = new THREE.MeshBasicMaterial({ color: 0x696969 + Math.random() * 0x303030 });
+      const base = new THREE.Mesh(baseGeometry, baseMaterial);
+      base.position.y = buildingHeight / 2;
+      buildingGroup.add(base);
+      const windowGeometry = new THREE.PlaneGeometry(1, 1);
+      const windowMaterial = new THREE.MeshBasicMaterial({ color: 0x87CEEB });
+      for (let j = 1; j < buildingHeight; j += 2) {
+        const window1 = new THREE.Mesh(windowGeometry, windowMaterial);
+        window1.position.set(-3.5, j, 4.01);
+        buildingGroup.add(window1);
+        const window2 = new THREE.Mesh(windowGeometry, windowMaterial);
+        window2.position.set(3.5, j, 4.01);
+        buildingGroup.add(window2);
+      }
+      buildingGroup.position.set(Math.random() * 400 - 200, 0, Math.random() * 400 - 200);
+      scene.add(buildingGroup);
+      buildings.push({ mesh: buildingGroup, position: buildingGroup.position, radius: 4 });
+    }
+
+    // خونه‌ها
+    const houses = [
+      { position: new THREE.Vector3(40, 0, 40), word: 'بابا' },
+      { position: new THREE.Vector3(-40, 0, -40), word: 'مامان' },
+      { position: new THREE.Vector3(60, 0, -60), word: 'کتاب' },
+      { position: new THREE.Vector3(-60, 0, 60), word: 'مدرسه' },
+      { position: new THREE.Vector3(80, 0, 80), word: 'خانه' },
+      { position: new THREE.Vector3(-80, 0, -80), word: 'دوست' },
+      { position: new THREE.Vector3(100, 0, 100), word: 'بازی' },
+      { position: new THREE.Vector3(-100, 0, -100), word: 'درس' }
+    ];
+    houses.forEach(house => {
+      const houseGroup = new THREE.Group();
+      const baseGeometry = new THREE.BoxGeometry(6, 4, 6);
+      const baseMaterial = new THREE.MeshBasicMaterial({ color: 0xDEB887 });
+      const base = new THREE.Mesh(baseGeometry, baseMaterial);
+      base.position.y = 2;
+      houseGroup.add(base);
+      const roofGeometry = new THREE.ConeGeometry(5, 3, 4);
+      const roofMaterial = new THREE.MeshBasicMaterial({ color: 0x8B0000 });
+      const roof = new THREE.Mesh(roofGeometry, roofMaterial);
+      roof.position.y = 4.5;
+      houseGroup.add(roof);
+      const doorGeometry = new THREE.PlaneGeometry(1.5, 2.5);
+      const doorMaterial = new THREE.MeshBasicMaterial({ color: 0x654321 });
+      const door = new THREE.Mesh(doorGeometry, doorMaterial);
+      door.position.set(0, 1.25, 3.01);
+      houseGroup.add(door);
+      const windowGeometry = new THREE.PlaneGeometry(1, 1);
+      const windowMaterial = new THREE.MeshBasicMaterial({ color: 0x87CEEB });
+      const window = new THREE.Mesh(windowGeometry, windowMaterial);
+      window.position.set(0, 2, 3.01);
+      houseGroup.add(window);
+      houseGroup.position.copy(house.position);
+      scene.add(houseGroup);
+      house.mesh = houseGroup;
+    });
+
+    // ماشین‌های NPC (شلوغ‌تر)
+    const cars = [];
+    for (let i = 0; i < 30; i++) {
+      const carGroup = new THREE.Group();
+      const carBodyGeometry = new THREE.BoxGeometry(3, 1, 1.5);
+      const carBodyMaterial = new THREE.MeshBasicMaterial({ color: Math.random() * 0xffffff });
+      const carBody = new THREE.Mesh(carBodyGeometry, carBodyMaterial);
+      carBody.position.y = 0.75;
+      carGroup.add(carBody);
+      const wheelGeometry = new THREE.CylinderGeometry(0.3, 0.3, 0.3, 16);
+      const wheelMaterial = new THREE.MeshBasicMaterial({ color: 0x000000 });
+      for (let j = -1; j <= 1; j += 2) {
+        for (let k = -0.6; k <= 0.6; k += 1.2) {
+          const wheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
+          wheel.position.set(j, 0.3, k);
+          wheel.rotation.z = Math.PI / 2;
+          carGroup.add(wheel);
+        }
+      }
+      const lightGeometry = new THREE.SphereGeometry(0.1, 8, 8);
+      const lightMaterial = new THREE.MeshBasicMaterial({ color: 0xffff00 });
+      const leftLight = new THREE.Mesh(lightGeometry, lightMaterial);
+      leftLight.position.set(-1.5, 1, 0.8);
+      carGroup.add(leftLight);
+      const rightLight = new THREE.Mesh(lightGeometry, lightMaterial);
+      rightLight.position.set(1.5, 1, 0.8);
+      carGroup.add(rightLight);
+      carGroup.position.set(Math.random() * 400 - 200, 0.5, Math.random() * 400 - 200);
+      scene.add(carGroup);
+      cars.push({ mesh: carGroup, speed: Math.random() * 0.08 + 0.03, radius: 2 });
+    }
+
+    // NPCها (شلوغ‌تر)
+    const npcs = [];
+    const npcTypes = [
+      { color: 0x0000ff, hat: true, type: 'پلیس' },
+      { color: 0x8B0000, mask: true, type: 'دزد' },
+      { color: 0x00ff00, bag: true, type: 'فروشنده' },
+      { color: 0xff69b4, hair: true, type: 'زن' },
+      { color: 0x4682b4, beard: true, type: 'مرد' }
+    ];
+    for (let i = 0; i < 30; i++) {
+      const type = npcTypes[i % 5];
+      const npcGroup = new THREE.Group();
+      const npcHead = new THREE.Mesh(headGeometry, headMaterial);
+      npcHead.position.y = 1.8;
+      npcGroup.add(npcHead);
+      const npcBody = new THREE.Mesh(bodyGeometry, new THREE.MeshBasicMaterial({ color: type.color }));
+      npcBody.position.y = 1.2;
+      npcGroup.add(npcBody);
+      const npcLeftArm = new THREE.Mesh(armGeometry, armMaterial);
+      npcLeftArm.position.set(-0.4, 1.3, 0);
+      npcGroup.add(npcLeftArm);
+      const npcRightArm = new THREE.Mesh(armGeometry, armMaterial);
+      npcRightArm.position.set(0.4, 1.3, 0);
+      npcGroup.add(npcRightArm);
+      const npcLeftLeg = new THREE.Mesh(legGeometry, legMaterial);
+      npcLeftLeg.position.set(-0.15, 0.6, 0);
+      npcGroup.add(npcLeftLeg);
+      const npcRightLeg = new THREE.Mesh(legGeometry, legMaterial);
+      npcRightLeg.position.set(0.15, 0.6, 0);
+      npcGroup.add(npcRightLeg);
+      if (type.hat) {
+        const hatGeometry = new THREE.CylinderGeometry(0.2, 0.25, 0.2, 32);
+        const hatMaterial = new THREE.MeshBasicMaterial({ color: 0x0000ff });
+        const hat = new THREE.Mesh(hatGeometry, hatMaterial);
+        hat.position.y = 2.1;
+        npcGroup.add(hat);
+      }
+      if (type.mask) {
+        const maskGeometry = new THREE.PlaneGeometry(0.3, 0.2);
+        const maskMaterial = new THREE.MeshBasicMaterial({ color: 0x000000 });
+        const mask = new THREE.Mesh(maskGeometry, maskMaterial);
+        mask.position.set(0, 1.7, 0.31);
+        npcGroup.add(mask);
+      }
+      if (type.bag) {
+        const bagGeometry = new THREE.BoxGeometry(0.3, 0.3, 0.2);
+        const bagMaterial = new THREE.MeshBasicMaterial({ color: 0x8B4513 });
+        const bag = new THREE.Mesh(bagGeometry, bagMaterial);
+        bag.position.set(0.5, 1.0, 0);
+        npcGroup.add(bag);
+      }
+      if (type.hair) {
+        const hairGeometry = new THREE.BoxGeometry(0.4, 0.4, 0.2);
+        const hairMaterial = new THREE.MeshBasicMaterial({ color: 0x000000 });
+        const hair = new THREE.Mesh(hairGeometry, hairMaterial);
+        hair.position.set(0, 2.0, 0);
+        npcGroup.add(hair);
+      }
+      if (type.beard) {
+        const beardGeometry = new THREE.BoxGeometry(0.2, 0.2, 0.1);
+        const beardMaterial = new THREE.MeshBasicMaterial({ color: 0x000000 });
+        const beard = new THREE.Mesh(beardGeometry, beardMaterial);
+        beard.position.set(0, 1.6, 0.31);
+        npcGroup.add(beard);
+      }
+      npcGroup.position.set(Math.random() * 400 - 200, 0.4, Math.random() * 400 - 200);
+      scene.add(npcGroup);
+      npcs.push({ mesh: npcGroup, speed: Math.random() * 0.04 + 0.01, legAngle: 0, radius: 1, type: type.type });
+    }
+
+    // حیوانات (سگ، گربه، پرنده)
+    const animals = [];
+    const animalTypes = [
+      { type: 'سگ', color: 0x8B4513, size: 0.8 },
+      { type: 'گربه', color: 0x808080, size: 0.6 },
+      { type: 'پرنده', color: 0x00ff00, size: 0.3 }
+    ];
+    for (let i = 0; i < 25; i++) {
+      const type = animalTypes[i % 3];
+      const animalGroup = new THREE.Group();
+      const bodyGeometry = new THREE.BoxGeometry(type.size * 1.5, type.size, type.size);
+      const bodyMaterial = new THREE.MeshBasicMaterial({ color: type.color });
+      const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+      body.position.y = type.size / 2;
+      animalGroup.add(body);
+      const headGeometry = new THREE.SphereGeometry(type.size / 2, 16, 16);
+      const head = new THREE.Mesh(headGeometry, bodyMaterial);
+      head.position.set(type.size * 0.8, type.size * 0.8, 0);
+      animalGroup.add(head);
+      animalGroup.position.set(Math.random() * 400 - 200, type.type === 'پرنده' ? 5 + Math.random() * 5 : 0.5, Math.random() * 400 - 200);
+      scene.add(animalGroup);
+      animals.push({ mesh: animalGroup, speed: Math.random() * 0.03 + 0.01, radius: type.size, type: type.type });
+    }
+
+    // پارک (شلوغ‌تر)
+    for (let i = 0; i < 30; i++) {
+      const treeGroup = new THREE.Group();
+      const trunkGeometry = new THREE.CylinderGeometry(0.3, 0.3, 3, 32);
+      const trunkMaterial = new THREE.MeshBasicMaterial({ color: 0x8B4513 });
+      const trunk = new THREE.Mesh(trunkGeometry, trunkMaterial);
+      trunk.position.y = 1.5;
+      treeGroup.add(trunk);
+      const foliageGeometry = new THREE.SphereGeometry(1.5, 32, 32);
+      const foliageMaterial = new THREE.MeshBasicMaterial({ color: 0x228B22 });
+      const foliage1 = new THREE.Mesh(foliageGeometry, foliageMaterial);
+      foliage1.position.y = 3.5;
+      treeGroup.add(foliage1);
+      const foliage2 = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 32), foliageMaterial);
+      foliage2.position.set(0, 4, 0);
+      treeGroup.add(foliage2);
+      treeGroup.position.set(Math.random() * 100 - 50, 0, Math.random() * 100 - 50 + 200);
+      scene.add(treeGroup);
+    }
+    for (let i = 0; i < 12; i++) {
+      const benchGeometry = new THREE.BoxGeometry(2, 0.2, 1);
+      const benchMaterial = new THREE.MeshBasicMaterial({ color: 0x8B4513 });
+      const bench = new THREE.Mesh(benchGeometry, benchMaterial);
+      bench.position.set(Math.random() * 50 - 25, 0.1, Math.random() * 50 - 25 + 200);
+      scene.add(bench);
+    }
+
+    // چرخ و فلک (شلوغ‌تر)
+    const ferrisWheel = new THREE.Group();
+    const wheelBase = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 10, 16), new THREE.MeshBasicMaterial({ color: 0x666666 }));
+    wheelBase.position.y = 5;
+    ferrisWheel.add(wheelBase);
+    const wheelGeometry = new THREE.TorusGeometry(8, 0.5, 16, 32);
+    const wheelMaterial = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+    const wheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
+    wheel.position.y = 10;
+    wheel.rotation.x = Math.PI / 2;
+    ferrisWheel.add(wheel);
+    for (let i = 0; i < 12; i++) {
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffff00 }));
+      cabin.position.set(8 * Math.cos(i * Math.PI / 6), 10 + 8 * Math.sin(i * Math.PI / 6), 0);
+      ferrisWheel.add(cabin);
+    }
+    ferrisWheel.position.set(0, 0, 200);
+    scene.add(ferrisWheel);
+
+    // چراغ‌ها و چراغ‌های راهنما (شلوغ‌تر)
+    const lights = [];
+    for (let i = 0; i < 30; i++) {
+      const poleGeometry = new THREE.CylinderGeometry(0.2, 0.2, 5, 16);
+      const poleMaterial = new THREE.MeshBasicMaterial({ color: 0x666666 });
+      const pole = new THREE.Mesh(poleGeometry, poleMaterial);
+      pole.position.y = 2.5;
+      const lightGeometry = new THREE.SphereGeometry(0.5, 16, 16);
+      const lightMaterial = new THREE.MeshBasicMaterial({ color: 0xffff00 });
+      const light = new THREE.Mesh(lightGeometry, lightMaterial);
+      light.position.y = 5;
+      const lightGroup = new THREE.Group();
+      lightGroup.add(pole);
+      lightGroup.add(light);
+      lightGroup.position.set(Math.random() * 400 - 200, 0, Math.random() * 400 - 200);
+      scene.add(lightGroup);
+      lights.push({ mesh: lightGroup, radius: 0.5 });
+    }
+    const trafficLights = [];
+    for (let i = 0; i < 15; i++) {
+      const poleGeometry = new THREE.CylinderGeometry(0.2, 0.2, 4, 16);
+      const pole = new THREE.Mesh(poleGeometry, new THREE.MeshBasicMaterial({ color: 0x666666 }));
+      pole.position.y = 2;
+      const lightBoxGeometry = new THREE.BoxGeometry(0.8, 1.5, 0.3);
+      const lightBox = new THREE.Mesh(lightBoxGeometry, new THREE.MeshBasicMaterial({ color: 0x000000 }));
+      lightBox.position.y = 4;
+      const redLight = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 16), new THREE.MeshBasicMaterial({ color: 0xff0000 }));
+      redLight.position.set(0, 4.5, 0.2);
+      const yellowLight = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 16), new THREE.MeshBasicMaterial({ color: 0xffff00 }));
+      yellowLight.position.set(0, 4, 0.2);
+      const greenLight = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 16), new THREE.MeshBasicMaterial({ color: 0x00ff00 }));
+      greenLight.position.set(0, 3.5, 0.2);
+      const trafficLightGroup = new THREE.Group();
+      trafficLightGroup.add(pole);
+      trafficLightGroup.add(lightBox);
+      trafficLightGroup.add(redLight);
+      trafficLightGroup.add(yellowLight);
+      trafficLightGroup.add(greenLight);
+      trafficLightGroup.position.set(Math.random() * 400 - 200, 0, Math.random() * 400 - 200);
+      scene.add(trafficLightGroup);
+      trafficLights.push({ mesh: trafficLightGroup, radius: 0.5 });
+    }
+
+    // آیتم‌های محیطی (بیشتر)
+    for (let i = 0; i < 20; i++) {
+      const signGeometry = new THREE.BoxGeometry(2, 1, 0.1);
+      const signMaterial = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
+      const sign = new THREE.Mesh(signGeometry, signMaterial);
+      sign.position.set(Math.random() * 400 - 200, 1, Math.random() * 400 - 200);
+      scene.add(sign);
+    }
+    for (let i = 0; i < 20; i++) {
+      const binGeometry = new THREE.CylinderGeometry(0.5, 0.5, 1, 16);
+      const binMaterial = new THREE.MeshBasicMaterial({ color: 0x333333 });
+      const bin = new THREE.Mesh(binGeometry, binMaterial);
+      bin.position.set(Math.random() * 400 - 200, 0.5, Math.random() * 400 - 200);
+      scene.add(bin);
+    }
+    for (let i = 0; i < 5; i++) {
+      const fountain = new THREE.Group();
+      const baseGeometry = new THREE.CylinderGeometry(3, 3, 1, 32);
+      const base = new THREE.Mesh(baseGeometry, new THREE.MeshBasicMaterial({ color: 0x888888 }));
+      base.position.y = 0.5;
+      fountain.add(base);
+      const waterGeometry = new THREE.CylinderGeometry(2.5, 2.5, 0.2, 32);
+      const water = new THREE.Mesh(waterGeometry, new THREE.MeshBasicMaterial({ color: 0x0000ff }));
+      water.position.y = 1.1;
+      fountain.add(water);
+      fountain.position.set(Math.random() * 400 - 200, 0, Math.random() * 400 - 200);
+      scene.add(fountain);
+    }
+
+    // حروف
+    const allLetters = [
+      { char: 'ب', position: new THREE.Vector3(5, 0.5, 5) },
+      { char: 'ا', position: new THREE.Vector3(-5, 0.5, -5) },
+      { char: 'ب', position: new THREE.Vector3(10, 0.5, -10) },
+      { char: 'ا', position: new THREE.Vector3(-10, 0.5, 10) },
+      { char: 'م', position: new THREE.Vector3(15, 0.5, 15) },
+      { char: 'ا', position: new THREE.Vector3(-15, 0.5, -15) },
+      { char: 'م', position: new THREE.Vector3(20, 0.5, -20) },
+      { char: 'ا', position: new THREE.Vector3(-20, 0.5, 20) },
+      { char: 'ن', position: new THREE.Vector3(25, 0.5, 25) },
+      { char: 'ک', position: new THREE.Vector3(-25, 0.5, -25) },
+      { char: 'ت', position: new THREE.Vector3(30, 0.5, -30) },
+      { char: 'ا', position: new THREE.Vector3(-30, 0.5, 30) },
+      { char: 'ب', position: new THREE.Vector3(35, 0.5, 35) },
+      { char: 'م', position: new THREE.Vector3(-35, 0.5, -35) },
+      { char: 'د', position: new THREE.Vector3(40, 0.5, 40) },
+      { char: 'ر', position: new THREE.Vector3(-40, 0.5, -40) },
+      { char: 'س', position: new THREE.Vector3(45, 0.5, 45) },
+      { char: 'ه', position: new THREE.Vector3(-45, 0.5, -45) },
+      { char: 'خ', position: new THREE.Vector3(50, 0.5, 50) },
+      { char: 'ا', position: new THREE.Vector3(-50, 0.5, -50) },
+      { char: 'ن', position: new THREE.Vector3(55, 0.5, 55) },
+      { char: 'ه', position: new THREE.Vector3(-55, 0.5, -55) },
+      { char: 'د', position: new THREE.Vector3(60, 0.5, 60) },
+      { char: 'و', position: new THREE.Vector3(-60, 0.5, -60) },
+      { char: 'س', position: new THREE.Vector3(65, 0.5, 65) },
+      { char: 'ت', position: new THREE.Vector3(-65, 0.5, -65) },
+      { char: 'ب', position: new THREE.Vector3(70, 0.5, 70) },
+      { char: 'ا', position: new THREE.Vector3(-70, 0.5, -70) },
+      { char: 'ز', position: new THREE.Vector3(75, 0.5, 75) },
+      { char: 'ی', position: new THREE.Vector3(-75, 0.5, -75) },
+      { char: 'د', position: new THREE.Vector3(80, 0.5, 80) },
+      { char: 'ر', position: new THREE.Vector3(-80, 0.5, -80) },
+      { char: 'س', position: new THREE.Vector3(85, 0.5, 85) }
+    ];
+    let letterMeshes = [];
+
+    // آیتم‌ها
+    const allItems = [
+      { type: 'کتاب', position: new THREE.Vector3(12, 0.5, 12) },
+      { type: 'مداد', position: new THREE.Vector3(-12, 0.5, -12) },
+      { type: 'سیب', position: new THREE.Vector3(60, 0.5, 60) },
+      { type: 'تفنگ', position: new THREE.Vector3(70, 0.5, 70) },
+      { type: 'قرآن', position: new THREE.Vector3(80, 0.5, -80) },
+      { type: 'نقشه', position: new THREE.Vector3(-80, 0.5, 80) }
+    ];
+    let itemMeshes = [];
+    allItems.forEach(item => {
+      const geometry = new THREE.BoxGeometry(0.5, 0.5, 0.5);
+      const material = new THREE.MeshBasicMaterial({ color: item.type === 'کتاب' ? 0x0000ff : item.type === 'مداد' ? 0xff00ff : item.type === 'سیب' ? 0xff0000 : item.type === 'تفنگ' ? 0x333333 : item.type === 'قرآن' ? 0x008000 : 0x808080 });
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.copy(item.position);
+      scene.add(mesh);
+      itemMeshes.push({ mesh, item: { ...item, collected: false } });
+    });
+
+    // ایده‌های جدید برای شلوغ‌تر و طبیعی‌تر کردن محیط
+    // 1. پارک بازی کودکان
+    const playground = new THREE.Group();
+    const slideGeometry = new THREE.BoxGeometry(4, 0.2, 2);
+    const slideMaterial = new THREE.MeshBasicMaterial({ color: 0xff4500 });
+    const slide = new THREE.Mesh(slideGeometry, slideMaterial);
+    slide.position.set(0, 1, 0);
+    slide.rotation.z = -Math.PI / 6;
+    playground.add(slide);
+    const swingGeometry = new THREE.BoxGeometry(0.5, 0.1, 1);
+    const swingMaterial = new THREE.MeshBasicMaterial({ color: 0xffff00 });
+    for (let i = -1; i <= 1; i += 2) {
+      const swing = new THREE.Mesh(swingGeometry, swingMaterial);
+      swing.position.set(i, 0.5, 5);
+      playground.add(swing);
+      const ropeGeometry = new THREE.CylinderGeometry(0.05, 0.05, 2, 8);
+      const rope = new THREE.Mesh(ropeGeometry, new THREE.MeshBasicMaterial({ color: 0x8B4513 }));
+      rope.position.set(i, 1.5, 5);
+      playground.add(rope);
+    }
+    playground.position.set(50, 0, 150);
+    scene.add(playground);
+
+    // 2. بازارچه خیابانی
+    for (let i = 0; i < 10; i++) {
+      const stallGeometry = new THREE.BoxGeometry(3, 2, 2);
+      const stallMaterial = new THREE.MeshBasicMaterial({ color: 0xDAA520 });
+      const stall = new THREE.Mesh(stallGeometry, stallMaterial);
+      stall.position.set(-150 + i * 10, 1, 100);
+      scene.add(stall);
+      const itemGeometry = new THREE.BoxGeometry(0.5, 0.5, 0.5);
+      const item = new THREE.Mesh(itemGeometry, new THREE.MeshBasicMaterial({ color: Math.random() * 0xffffff }));
+      item.position.set(-150 + i * 10, 2.2, 100);
+      scene.add(item);
+    }
+
+    // 3. ایستگاه اتوبوس
+    for (let i = 0; i < 3; i++) {
+      const busStop = new THREE.Group();
+      const shelterGeometry = new THREE.BoxGeometry(4, 2, 2);
+      const shelter = new THREE.Mesh(shelterGeometry, new THREE.MeshBasicMaterial({ color: 0x4682B4 }));
+      shelter.position.y = 1;
+      busStop.add(shelter);
+      const signGeometry = new THREE.BoxGeometry(0.5, 1, 0.1);
+      const sign = new THREE.Mesh(signGeometry, new THREE.MeshBasicMaterial({ color: 0x00ff00 }));
+      sign.position.set(0, 2.5, 1.1);
+      busStop.add(sign);
+      busStop.position.set(-100 + i * 100, 0, -150);
+      scene.add(busStop);
+    }
+
+    // 4. دریاچه کوچک با قایق
+    const pondGeometry = new THREE.CircleGeometry(10, 32);
+    const pondMaterial = new THREE.MeshBasicMaterial({ color: 0x0000ff });
+    const pond = new THREE.Mesh(pondGeometry, pondMaterial);
+    pond.rotation.x = -Math.PI / 2;
+    pond.position.set(150, 0.01, 150);
+    scene.add(pond);
+    const boatGeometry = new THREE.BoxGeometry(2, 0.5, 1);
+    const boat = new THREE.Mesh(boatGeometry, new THREE.MeshBasicMaterial({ color: 0x8B4513 }));
+    boat.position.set(150, 0.3, 150);
+    scene.add(boat);
+
+    // ماموریت‌های آموزشی جدید
+    const missions = [
+      { word: 'بابا', completed: false, requiredItems: [], prompt: 'حروف "بابا" رو جمع کن و به خونه برو. دزد رو تعقیب کن!', thiefChase: true, category: 'فارسی' },
+      { word: 'مامان', completed: false, requiredItems: ['کتاب'], prompt: 'حروف "مامان" رو جمع کن، کتاب بگیر و از فروشنده بخر.', buyFromSeller: true, category: 'فارسی' },
+      { word: 'کتاب', completed: false, requiredItems: [], prompt: 'حروف "کتاب" رو جمع کن و معادله ریاضی (2+3=?) رو حل کن.', mathTask: true, category: 'ریاضی' },
+      { word: 'مدرسه', completed: false, requiredItems: ['مداد'], prompt: 'حروف "مدرسه" رو جمع کن، مداد بگیر و به پلیس کمک کن.', helpPolice: true, category: 'اجتماعی' },
+      { word: 'خانه', completed: false, requiredItems: ['سیب'], prompt: 'حروف "خانه" رو جمع کن و در پارک استراحت کن.', parkRest: true, category: 'اجتماعی' },
+      { word: 'دوست', completed: false, requiredItems: ['قرآن'], prompt: 'حروف "دوست" رو جمع کن، قرآن بگیر و آیه‌ای بخون.', readQuran: true, category: 'قرآن' },
+      { word: 'بازی', completed: false, requiredItems: ['نقشه'], prompt: 'حروف "بازی" رو جمع کن، نقشه بگیر و به ایستگاه اتوبوس برو.', visitBusStop: true, category: 'اجتماعی' },
+      { word: 'درس', completed: false, requiredItems: [], prompt: 'حروف "درس" رو جمع کن و درباره حیوانات تحقیق کن.', studyAnimals: true, category: 'علوم' }
+    ];
+    let currentMission = 0;
+    let collectedLetters = [];
+    let collectedItems = [];
+    let score = 0;
+    let completedWords = [];
+    let thiefCaught = false;
+    const lettersDiv = document.getElementById('letters');
+    const scoreDiv = document.getElementById('score');
+    const wordInput = document.getElementById('wordInput');
+    const wordField = document.getElementById('wordField');
+
+    function spawnLettersForMission(missionIndex) {
+      letterMeshes.forEach(lm => scene.remove(lm.mesh));
+      letterMeshes = [];
+      const startIndex = missionIndex * 4;
+      const lettersForMission = allLetters.slice(startIndex, startIndex + 4);
+      lettersForMission.forEach(letterData => {
+        const geometry = new THREE.SphereGeometry(0.3, 32, 32);
+        const material = new THREE.MeshBasicMaterial({ color: 0xffff00 });
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.copy(letterData.position);
+        scene.add(mesh);
+        letterMeshes.push({ mesh, letter: { ...letterData, collected: false } });
+      });
+    }
+    spawnLettersForMission(0);
+    lettersDiv.textContent = `ماموریت (${missions[currentMission].category}): ${missions[currentMission].prompt}`;
+
+    let thief = npcs.find(npc => npc.type === 'دزد');
+    let seller = npcs.find(npc => npc.type === 'فروشنده');
+    let police = npcs.find(npc => npc.type === 'پلیس');
+
+    // کنترل‌ها
+    const joystickBase = document.getElementById('joystickBase');
+    const joystick = document.getElementById('joystick');
+    let joystickActive = false;
+    let joystickStartX, joystickStartY;
+    let joystickDeltaX = 0, joystickDeltaY = 0;
+
+    joystickBase.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      joystickActive = true;
+      const touch = e.touches[0];
+      joystickStartX = touch.clientX;
+      joystickStartY = touch.clientY;
+    });
+
+    joystickBase.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      if (joystickActive) {
+        const touch = e.touches[0];
+        joystickDeltaX = touch.clientX - joystickStartX;
+        joystickDeltaY = touch.clientY - joystickStartY;
+        const maxDelta = 40;
+        joystickDeltaX = Math.max(-maxDelta, Math.min(maxDelta, joystickDeltaX));
+        joystickDeltaY = Math.max(-maxDelta, Math.min(maxDelta, joystickDeltaY));
+        joystick.style.left = 25 + joystickDeltaX + 'px';
+        joystick.style.top = 25 + joystickDeltaY + 'px';
+      }
+    });
+
+    joystickBase.addEventListener('touchend', () => {
+      joystickActive = false;
+      joystickDeltaX = 0;
+      joystickDeltaY = 0;
+      joystick.style.left = '25px';
+      joystick.style.top = '25px';
+    });
+
+    const jumpButton = document.getElementById('jumpButton');
+    const shootButton = document.getElementById('shootButton');
+    const carButton = document.getElementById('carButton');
+    const horseButton = document.getElementById('horseButton');
+    const motorButton = document.getElementById('motorButton');
+    const planeButton = document.getElementById('planeButton');
+    let isJumping = false;
+    let jumpVelocity = 0;
+    const gravity = 0.05;
+    let isShooting = false;
+    let bullets = [];
+
+    jumpButton.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      if (!isJumping) {
+        isJumping = true;
+        jumpVelocity = 0.2;
+      }
+    });
+
+    shootButton.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      shoot();
+    });
+
+    carButton.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      toggleCar();
+    });
+
+    horseButton.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      toggleHorse();
+    });
+
+    motorButton.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      toggleMotor();
+    });
+
+    planeButton.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      togglePlane();
+    });
+
+    function shoot() {
+      if (isShooting) return;
+      isShooting = true;
+      shootSound.play();
+      setTimeout(() => { isShooting = false; }, 500);
+      const bulletGeometry = new THREE.SphereGeometry(0.1, 8, 8);
+      const bulletMaterial = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+      const bullet = new THREE.Mesh(bulletGeometry, bulletMaterial);
+      bullet.position.copy(gun.position);
+      bullet.position.add(playerGroup.position);
+      bullet.velocity = new THREE.Vector3(
+        Math.sin(cameraYaw) * Math.cos(cameraPitch),
+        Math.sin(cameraPitch),
+        Math.cos(cameraYaw) * Math.cos(cameraPitch)
+      ).multiplyScalar(1);
+      scene.add(bullet);
+      bullets.push(bullet);
+    }
+
+    function toggleCar() {
+      inCar = !inCar;
+      inHorse = false;
+      inMotor = false;
+      inPlane = false;
+      playerGroup.visible = !inCar;
+      playerCarGroup.visible = inCar;
+      playerHorseGroup.visible = false;
+      playerMotorGroup.visible = false;
+      playerPlaneGroup.visible = false;
+      if (inCar) {
+        playerCarGroup.position.copy(playerGroup.position);
+        carSound.play();
+      }
+    }
+
+    function toggleHorse() {
+      inHorse = !inHorse;
+      inCar = false;
+      inMotor = false;
+      inPlane = false;
+      playerGroup.visible = !inHorse;
+      playerCarGroup.visible = false;
+      playerHorseGroup.visible = inHorse;
+      playerMotorGroup.visible = false;
+      playerPlaneGroup.visible = false;
+      if (inHorse) {
+        playerHorseGroup.position.copy(playerGroup.position);
+        horseSound.play();
+      }
+    }
+
+    function toggleMotor() {
+      inMotor = !inMotor;
+      inCar = false;
+      inHorse = false;
+      inPlane = false;
+      playerGroup.visible = !inMotor;
+      playerCarGroup.visible = false;
+      playerHorseGroup.visible = false;
+      playerMotorGroup.visible = inMotor;
+      playerPlaneGroup.visible = false;
+      if (inMotor) {
+        playerMotorGroup.position.copy(playerGroup.position);
+        motorSound.play();
+      }
+    }
+
+    function togglePlane() {
+      inPlane = !inPlane;
+      inCar = false;
+      inHorse = false;
+      inMotor = false;
+      playerGroup.visible = !inPlane;
+      playerCarGroup.visible = false;
+      playerHorseGroup.visible = false;
+      playerMotorGroup.visible = false;
+      playerPlaneGroup.visible = inPlane;
+      if (inPlane) {
+        playerPlaneGroup.position.copy(playerGroup.position);
+        playerPlaneGroup.position.y = 5;
+        planeSound.play();
+      }
+    }
+
+    let cameraYaw = 0, cameraPitch = 0.5;
+    const sensitivity = 0.005;
+    let touchStartX, touchStartY;
+    let isDraggingCamera = false;
+
+    document.addEventListener('touchstart', (e) => {
+      if (e.target !== joystickBase && e.target !== jumpButton && e.target !== shootButton && e.target !== carButton && e.target !== horseButton && e.target !== motorButton && e.target !== planeButton && e.target !== wordInput && e.target !== wordField) {
+        isDraggingCamera = true;
+        const touch = e.touches[0];
+        touchStartX = touch.clientX;
+        touchStartY = touch.clientY;
+      }
+    });
+
+    document.addEventListener('touchmove', (e) => {
+      if (isDraggingCamera) {
+        const touch = e.touches[0];
+        cameraYaw -= (touch.clientX - touchStartX) * sensitivity;
+        cameraPitch -= (touch.clientY - touchStartY) * sensitivity;
+        cameraPitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, cameraPitch));
+        touchStartX = touch.clientX;
+        touchStartY = touch.clientY;
+      }
+    });
+
+    document.addEventListener('touchend', () => {
+      isDraggingCamera = false;
+    });
+
+    const keys = { w: false, a: false, s: false, d: false, space: false, c: false, h: false, m: false, p: false };
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'w') keys.w = true;
+      if (event.key === 'a') keys.a = true;
+      if (event.key === 's') keys.s = true;
+      if (event.key === 'd') keys.d = true;
+      if (event.key === ' ') keys.space = true;
+      if (event.key === 'c') keys.c = true;
+      if (event.key === 'h') keys.h = true;
+      if (event.key === 'm') keys.m = true;
+      if (event.key === 'p') keys.p = true;
+    });
+    document.addEventListener('keyup', (event) => {
+      if (event.key === 'w') keys.w = false;
+      if (event.key === 'a') keys.a = false;
+      if (event.key === 's') keys.s = false;
+      if (event.key === 'd') keys.d = false;
+      if (event.key === ' ') keys.space = false;
+      if (event.key === 'c') keys.c = false;
+      if (event.key === 'h') keys.h = false;
+      if (event.key === 'm') keys.m = false;
+      if (event.key === 'p') keys.p = false;
+    });
+
+    document.addEventListener('mousemove', (event) => {
+      if (document.pointerLockElement === document.body) {
+        cameraYaw -= event.movementX * sensitivity;
+        cameraPitch -= event.movementY * sensitivity;
+        cameraPitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, cameraPitch));
+      }
+    });
+    document.addEventListener('click', () => {
+      if (!wordInput.contains(document.activeElement)) {
+        document.body.requestPointerLock();
+      }
+    });
+
+    function submitWord() {
+      const input = wordField.value.trim();
+      const currentWord = missions[currentMission].word;
+      const requiredItems = missions[currentMission].requiredItems;
+      const hasItems = requiredItems.every(item => collectedItems.includes(item));
+      let missionSuccess = input === currentWord && hasItems;
+
+      if (missions[currentMission].mathTask) {
+        missionSuccess = missionSuccess && input === '5';
+      } else if (missions[currentMission].readQuran) {
+        missionSuccess = missionSuccess && collectedItems.includes('قرآن');
+      } else if (missions[currentMission].studyAnimals) {
+        missionSuccess = missionSuccess && collectedItems.includes('نقشه');
+      }
+
+      if (missionSuccess) {
+        score += 100;
+        completedWords.push(currentWord);
+        missions[currentMission].completed = true;
+        thiefCaught = missions[currentMission].thiefChase ? true : thiefCaught;
+        currentMission++;
+        wordInput.style.display = 'none';
+        wordField.value = '';
+        if (currentMission < missions.length) {
+          spawnLettersForMission(currentMission);
+          lettersDiv.textContent = `ماموریت (${missions[currentMission].category}): ${missions[currentMission].prompt}`;
+          if (missions[currentMission].thiefChase) {
+            thief = npcs.find(npc => npc.type === 'دزد');
+            thiefCaught = false;
+          }
+          if (missions[currentMission].buyFromSeller) seller = npcs.find(npc => npc.type === 'فروشنده');
+          if (missions[currentMission].helpPolice) police = npcs.find(npc => npc.type === 'پلیس');
+        } else {
+          score += 500;
+          alert('تبریک! همه ماموریت‌ها کامل شد! امتیاز نهایی: ' + score);
+          lettersDiv.textContent = 'بازی تمام شد! امتیاز: ' + score;
+          backgroundMusic.pause();
+        }
+        scoreDiv.textContent = `امتیاز: ${score}`;
+      } else {
+        alert('کلمه یا آیتم‌ها اشتباه است! دوباره امتحان کنید.');
+      }
+    }
+
+    function checkCollision(obj1, obj2) {
+      const distance = obj1.position.distanceTo(obj2.position);
+      const minDistance = (obj1.radius || 1) + (obj2.radius || 1);
+      if (distance < minDistance) {
+        const direction = new THREE.Vector3().subVectors(obj1.position, obj2.position).normalize();
+        obj1.position.add(direction.multiplyScalar(0.1));
+        return true;
+      }
+      return false;
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      playerAnimationTime += 0.05;
+      leftLeg.rotation.x = Math.sin(playerAnimationTime) * 0.5;
+      rightLeg.rotation.x = -Math.sin(playerAnimationTime) * 0.5;
+      leftArm.rotation.x = -Math.sin(playerAnimationTime) * 0.3;
+      rightArm.rotation.x = Math.sin(playerAnimationTime) * 0.3;
+
+      const baseSpeed = inCar ? 0.4 : inHorse ? 0.35 : inMotor ? 0.45 : inPlane ? 0.6 : 0.2;
+      let speed = baseSpeed;
+      const playerPos = inCar ? playerCarGroup.position : inHorse ? playerHorseGroup.position : inMotor ? playerMotorGroup.position : inPlane ? playerPlaneGroup.position : playerGroup.position;
+      let rivers = scene.children.filter(child => child.geometry === riverGeometry);
+      let inWater = rivers.some(river => playerPos.distanceTo(river.position) < 7.5);
+      if (inWater && !inPlane) {
+        speed *= 0.3;
+        if (!inCar && !inHorse && !inMotor) {
+          playerGroup.rotation.x = Math.sin(playerAnimationTime * 2) * 0.2;
+        }
+      } else {
+        playerGroup.rotation.x = 0;
+      }
+
+      let moveX = 0, moveZ = 0;
+      if (joystickActive) {
+        moveX = joystickDeltaX / 40 * speed;
+        moveZ = joystickDeltaY / 40 * speed;
+      } else if (keys.w || keys.a || keys.s || keys.d) {
+        if (keys.w) moveZ -= speed;
+        if (keys.s) moveZ += speed;
+        if (keys.a) moveX -= speed;
+        if (keys.d) moveX += speed;
+      }
+      if (keys.c) toggleCar();
+      if (keys.h) toggleHorse();
+      if (keys.m) toggleMotor();
+      if (keys.p) togglePlane();
+
+      const newPos = new THREE.Vector3(
+        playerPos.x + moveX * Math.cos(cameraYaw) + moveZ * Math.sin(cameraYaw),
+        playerPos.y,
+        playerPos.z + moveZ * Math.cos(cameraYaw) - moveX * Math.sin(cameraYaw)
+      );
+
+      const activeObj = inCar ? playerCarGroup : inHorse ? playerHorseGroup : inMotor ? playerMotorGroup : inPlane ? playerPlaneGroup : playerGroup;
+      activeObj.position.copy(newPos);
+      activeObj.position.y = inCar ? 0.75 : inHorse ? 0.75 : inMotor ? 0.75 : inPlane ? Math.max(5, playerPos.y + (keys.w ? 0.2 : keys.s ? -0.2 : 0)) : 0.4;
+
+      if (inCar || inMotor) {
+        const wheels = (inCar ? playerCarGroup : playerMotorGroup).children.filter(child => child.geometry.type === 'CylinderGeometry');
+        wheels.forEach(wheel => wheel.rotation.x += 0.1);
+      }
+      if (inHorse) {
+        const legs = playerHorseGroup.children.filter(child => child.geometry.type === 'CylinderGeometry');
+        legs.forEach((leg, i) => leg.rotation.x = Math.sin(playerAnimationTime + i) * 0.3);
+      }
+      if (inPlane) {
+        playerPlaneGroup.rotation.x = Math.sin(playerAnimationTime) * 0.1;
+      }
+
+      if (keys.space && !isJumping && !inPlane) {
+        isJumping = true;
+        jumpVelocity = 0.2;
+      }
+      if (isJumping) {
+        activeObj.position.y += jumpVelocity;
+        jumpVelocity -= gravity;
+        if (activeObj.position.y <= (inCar || inHorse || inMotor ? 0.75 : 0.4)) {
+          activeObj.position.y = inCar || inHorse || inMotor ? 0.75 : 0.4;
+          isJumping = false;
+          jumpVelocity = 0;
+        }
+      }
+
+      bullets.forEach((bullet, index) => {
+        bullet.position.add(bullet.velocity);
+        if (bullet.position.length() > 100) {
+          scene.remove(bullet);
+          bullets.splice(index, 1);
+        }
+        npcs.forEach(npc => {
+          if (bullet.position.distanceTo(npc.mesh.position) < 1) {
+            if (missions[currentMission].shootTarget && npc.type === 'دزد') {
+              score += 50;
+              alert('دزد رو زدی! +50 امتیاز');
+            }
+            scene.remove(bullet);
+            bullets.splice(index, 1);
+          }
+        });
+      });
+
+      cars.forEach(car => {
+        car.mesh.position.x += car.speed;
+        if (car.mesh.position.x > 300) car.mesh.position.x = -300;
+        checkCollision(activeObj, car.mesh);
+      });
+
+      npcs.forEach(npc => {
+        npc.mesh.position.z += npc.speed;
+        if (npc.mesh.position.z > 300) npc.mesh.position.z = -300;
+        npc.legAngle += 0.1;
+        const legs = npc.mesh.children.slice(-2);
+        legs[0].rotation.x = Math.sin(npc.legAngle) * 0.3;
+        legs[1].rotation.x = -Math.sin(npc.legAngle) * 0.3;
+        if (npc.type === 'دزد' && thief === npc && missions[currentMission].thiefChase && !thiefCaught) {
+          const dx = playerPos.x - npc.mesh.position.x;
+          const dz = playerPos.z - npc.mesh.position.z;
+          npc.mesh.position.x += (dx * 0.01);
+          npc.mesh.position.z += (dz * 0.01);
+          if (playerPos.distanceTo(npc.mesh.position) < 2) {
+            score += 50;
+            alert('دزد رو گرفتی! +50 امتیاز');
+            npc.speed = 0;
+            thiefCaught = true;
+          }
+        }
+        if (npc.type === 'فروشنده' && seller === npc && missions[currentMission].buyFromSeller) {
+          if (playerPos.distanceTo(npc.mesh.position) < 2 && collectedItems.includes('کتاب')) {
+            score += 30;
+            alert('از فروشنده خریدی! +30 امتیاز');
+            npc.speed = 0;
+          }
+        }
+        if (npc.type === 'پلیس' && police === npc && missions[currentMission].helpPolice) {
+          if (playerPos.distanceTo(npc.mesh.position) < 2) {
+            score += 40;
+            alert('به پلیس کمک کردی! +40 امتیاز');
+            npc.speed = 0;
+          }
+        }
+        checkCollision(activeObj, npc.mesh);
+      });
+
+      animals.forEach(animal => {
+        animal.mesh.position.z += animal.speed;
+        if (animal.mesh.position.z > 300) animal.mesh.position.z = -300;
+        checkCollision(activeObj, animal.mesh);
+      });
+
+      letterMeshes.forEach(item => {
+        if (!item.letter.collected) {
+          const distance = activeObj.position.distanceTo(item.letter.position);
+          if (distance < (inCar || inHorse || inMotor ? 3 : inPlane ? 5 : 1.5)) {
+            item.letter.collected = true;
+            scene.remove(item.mesh);
+            collectedLetters.push(item.letter.char);
+            collectSound.play();
+            lettersDiv.textContent = `ماموریت (${missions[currentMission].category}): ${missions[currentMission].prompt} | حروف: ${collectedLetters.join('')}`;
+          }
+        }
+      });
+
+      itemMeshes.forEach(item => {
+        if (!item.item.collected) {
+          const distance = activeObj.position.distanceTo(item.item.position);
+          if (distance < (inCar || inHorse || inMotor ? 3 : inPlane ? 5 : 1.5)) {
+            item.item.collected = true;
+            scene.remove(item.mesh);
+            collectedItems.push(item.item.type);
+            collectSound.play();
+            lettersDiv.textContent += ` | آیتم: ${item.item.type}`;
+          }
+        }
+      });
+
+      houses.forEach(house => {
+        if (!missions[currentMission].completed && house.word === missions[currentMission].word) {
+          const distance = activeObj.position.distanceTo(house.position);
+          if (distance < 4) {
+            wordInput.style.display = 'block';
+            wordField.focus();
+          } else {
+            wordInput.style.display = 'none';
+          }
+        }
+      });
+
+      borderBuildings.concat(buildings, lights, trafficLights).forEach(obj => {
+        checkCollision(activeObj, obj.mesh);
+      });
+
+      ferrisWheel.rotation.y += 0.01;
+
+      const radius = inPlane ? 20 : 15;
+      camera.position.set(
+        activeObj.position.x + radius * Math.sin(cameraYaw) * Math.cos(cameraPitch),
+        activeObj.position.y + radius * Math.sin(cameraPitch) + (inPlane ? 10 : 5),
+        activeObj.position.z + radius * Math.cos(cameraYaw) * Math.cos(cameraPitch)
+      );
+      camera.lookAt(activeObj.position);
+
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
